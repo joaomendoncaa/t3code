@@ -21,6 +21,7 @@ import {
   Columns2Icon,
   FlaskConicalOffIcon,
   FolderTreeIcon,
+  ListTreeIcon,
   PilcrowIcon,
   Rows3Icon,
   TextWrapIcon,
@@ -29,7 +30,16 @@ import {
   ChevronsUpDownIcon,
 } from "lucide-react";
 import * as Schema from "effect/Schema";
-import { memo, type MouseEvent, useContext, useEffect, useRef, useState } from "react";
+import * as DateTime from "effect/DateTime";
+import {
+  memo,
+  type MouseEvent,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useCodeViewFileReveal } from "./diffs/useCodeViewFileReveal";
 import { useCodeViewScrollRestore } from "./diffs/useCodeViewScrollRestore";
 import { useFilesystemReadAccess } from "~/state/filesystem";
@@ -74,6 +84,7 @@ import {
   getRenderablePatchSections,
   useDiffThemeName,
   resolveFileDiffPath,
+  resolveFileDiffPreviousPath,
 } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
 import {
@@ -149,6 +160,7 @@ import {
   type TurnDiffSection,
 } from "@t3tools/client-runtime/state/thread-repositories";
 import { useOpenLink } from "../browser/useOpenLink";
+import DifferTreeView, { type DifferFileStatus } from "./differ/DifferTreeView";
 
 type DiffThemeType = "light" | "dark";
 const AUTOMATIC_BASE_REF = "__automatic_base_ref__";
@@ -159,6 +171,21 @@ const NO_TURN_DIFF_SECTIONS: ReadonlyArray<TurnDiffSection> = [];
 const DIFF_FILE_TREE_STORAGE_KEY = "t3code.diffFileTreeOpen";
 
 const EMPTY_COLLAPSED_DIFF_FILE_KEYS: ReadonlySet<string> = new Set();
+
+/** Pierre change type -> differ tree status. Unknown kinds read as modified. */
+function differFileStatusForType(type: string): DifferFileStatus {
+  switch (type) {
+    case "new":
+      return "Added";
+    case "deleted":
+      return "Deleted";
+    case "rename-pure":
+    case "rename-changed":
+      return "Renamed";
+    default:
+      return "Modified";
+  }
+}
 
 // The diff view calls its header slots again for every file whenever the panel renders;
 // memo keeps a file's header from rendering again while its own props are unchanged.
@@ -295,6 +322,10 @@ export default function DiffPanel({
   const wordWrap = wordWrapOverride ?? settings.wordWrap;
   const diffIgnoreWhitespace =
     useDiffPanelSessionStore((state) => state.ignoreWhitespace) ?? settings.diffIgnoreWhitespace;
+  // Differ canvas tree (see ./differ/DifferTreeView): same diff surface, same
+  // selection — only the presentation changes. Local state for now; persist
+  // with the other diff preferences once the symbol service lands.
+  const [differTreeView, setDifferTreeView] = useState(false);
   const [fileTreeOpen, setFileTreeOpen] = useLocalStorage(
     DIFF_FILE_TREE_STORAGE_KEY,
     false,
@@ -1019,6 +1050,19 @@ export default function DiffPanel({
     codeViewScroll.flush();
     codeViewReveal.flush();
   });
+  // Differ canvas tree input: same files the list view renders, mapped onto
+  // the differ row builder's file contract (no symbols yet — file-level tree
+  // until the symbol-enrichment service lands).
+  const differFileEntries = useMemo(
+    () =>
+      renderableFileEntries.map(({ fileDiff, fileKey }) => ({
+        key: fileKey,
+        path: resolveFileDiffPath(fileDiff),
+        prevPath: resolveFileDiffPreviousPath(fileDiff),
+        status: differFileStatusForType(fileDiff.type),
+      })),
+    [renderableFileEntries],
+  );
   const revealDiffFile = (filePath: string) => {
     const index = renderableFileEntries.findIndex(
       (candidate) => resolveFileDiffPath(candidate.fileDiff) === filePath,
@@ -1823,6 +1867,26 @@ export default function DiffPanel({
             <FolderTreeIcon className="size-3.5" />
           </SharedTooltipTrigger>
         )}
+        {diffFileKeys.length > 0 && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Toggle
+                  aria-label={differTreeView ? "Show file list view" : "Show differ tree view"}
+                  variant="ghost"
+                  size="sm"
+                  pressed={differTreeView}
+                  onPressedChange={(pressed) => setDifferTreeView(Boolean(pressed))}
+                />
+              }
+            >
+              <ListTreeIcon className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipPopup side="top">
+              {differTreeView ? "Show file list view" : "Show differ tree view"}
+            </TooltipPopup>
+          </Tooltip>
+        )}
       </div>
     </>
   );
@@ -1922,6 +1986,14 @@ export default function DiffPanel({
                   {gt`Show test files`}
                 </InlineButton>
               </div>
+            ) : differTreeView && codeViewFiles.length > 0 ? (
+              <DifferTreeView
+                entries={differFileEntries}
+                scopeLabel={selectedScopeLabel}
+                baseLabel={selectedGitSource?.baseRef ?? null}
+                headLabel={selectedGitSource?.headRef ?? null}
+                onOpenFile={openDiffFile}
+              />
             ) : (lazySource || renderablePatch?.kind === "files") && !workerPoolReady ? (
               <DiffPanelLoadingState label={selectedPatchLoadingLabel} />
             ) : lazySource || renderablePatch?.kind === "files" ? (
