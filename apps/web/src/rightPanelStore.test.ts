@@ -10,6 +10,7 @@ import {
   pullRequestSurface,
   pullRequestSurfaceId,
   withPullRequestUrlHost,
+  selectThreadPanelOpen,
   selectActiveRightPanel,
   selectActiveRightPanelSurface,
   selectThreadRightPanelState,
@@ -410,6 +411,43 @@ describe("rightPanelStore", () => {
         { id: "thread:sub", kind: "thread", threadId: "sub" },
       ],
     });
+  });
+
+  it("persists an explicitly opened panel as-is and drops the closed default", () => {
+    expect(
+      migratePersistedRightPanelState({
+        threadPanelVisibilityByThreadKey: {
+          "env-1:thread-A": { inlineOpen: false, popoverOpen: true },
+          "env-1:thread-B": { inlineOpen: true, popoverOpen: true },
+          "env-1:thread-C": { inlineOpen: false, popoverOpen: false },
+        },
+      }),
+    ).toEqual({
+      byThreadKey: {},
+      threadPanelVisibilityByThreadKey: {
+        "env-1:thread-A": { inlineOpen: false, popoverOpen: true },
+        "env-1:thread-B": { inlineOpen: true, popoverOpen: true },
+      },
+    });
+  });
+
+  it("tracks inline and popover visibility independently, closed by default", () => {
+    const store = useRightPanelStore.getState();
+    const isOpen = (presentation: "inline" | "popover") =>
+      selectThreadPanelOpen(
+        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
+        refA,
+        presentation,
+      );
+
+    expect(isOpen("inline")).toBe(false);
+    expect(isOpen("popover")).toBe(false);
+
+    store.setThreadPanelOpen(refA, "inline", true);
+    store.toggleThreadPanel(refA, "popover");
+
+    expect(isOpen("inline")).toBe(true);
+    expect(isOpen("popover")).toBe(true);
   });
 
   it("walks a folder browser up and back down in one tab", () => {
