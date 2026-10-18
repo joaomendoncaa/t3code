@@ -168,7 +168,7 @@ export default mergeConfig(
       ...(packBootstrap
         ? {
             exe: {
-              fileName: "t3",
+              fileName: "clankers",
               outDir: "dist-exe",
               ...(packExecutableTargets ? { targets: packExecutableTargets } : {}),
               // Node SEA useCodeCache breaks import(), which the server needs.
