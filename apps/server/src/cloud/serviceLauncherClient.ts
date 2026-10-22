@@ -174,12 +174,14 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
       .pipe(Effect.orElseSucceed(() => ""));
     const candidates = new Set(
       [
-        ...(installBinDir === undefined ? [] : [path.join(installBinDir, "t3.cmd")]),
+        ...(installBinDir === undefined ? [] : [path.join(installBinDir, "clankers.cmd")]),
         ...(environment["PATH"] ?? environment["Path"] ?? "")
           .split(";")
           .filter((directory) => directory.trim().length > 0)
-          .map((directory) => path.join(directory, "t3.cmd")),
-        ...recorded.split(/\r?\n/).filter((shim) => path.basename(shim).toLowerCase() === "t3.cmd"),
+          .map((directory) => path.join(directory, "clankers.cmd")),
+        ...recorded
+          .split(/\r?\n/)
+          .filter((shim) => path.basename(shim).toLowerCase() === "clankers.cmd"),
       ]
         .filter((shim) => path.isAbsolute(shim))
         .map((shim) => path.resolve(shim)),
@@ -195,7 +197,7 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
         Effect.catchCause((cause) =>
           Cause.hasInterrupts(cause)
             ? Effect.interrupt
-            : Effect.logWarning("Could not move the t3 command to the updated version", {
+            : Effect.logWarning("Could not move the clankers command to the updated version", {
                 launchedAs: shim,
                 cause,
               }),

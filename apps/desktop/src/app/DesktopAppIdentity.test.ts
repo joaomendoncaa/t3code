@@ -191,3 +191,4 @@ describe("DesktopAppIdentity", () => {
       { calls, environment },
     );
   });
+});
