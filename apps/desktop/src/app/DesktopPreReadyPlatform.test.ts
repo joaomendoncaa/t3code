@@ -99,7 +99,8 @@ describe("DesktopPreReadyPlatform", () => {
       desktopName = name;
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
-      if (path === "/xdg/applications/com.joaomendoncaa.clankers.desktop") desktopEntry = String(contents);
+      if (path === "/xdg/applications/com.joaomendoncaa.clankers.desktop")
+        desktopEntry = String(contents);
       if (path === "/xdg/com.joaomendoncaa.clankers/open-url") handler = String(contents);
       if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
@@ -126,7 +127,10 @@ describe("DesktopPreReadyPlatform", () => {
         );
         const identity = yield* Effect.promise(() => portalIdentity);
         assert.equal(identity.desktopName, "com.joaomendoncaa.clankers.desktop");
-        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.joaomendoncaa.clankers/open-url %U");
+        assert.include(
+          identity.desktopEntry ?? "",
+          "Exec=/xdg/com.joaomendoncaa.clankers/open-url %U",
+        );
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "T3CODE_HOME='/home/alice/.t3-desktop'");
         assert.include(identity.desktopEntry ?? "", "Name=Clankers (Beta)");
