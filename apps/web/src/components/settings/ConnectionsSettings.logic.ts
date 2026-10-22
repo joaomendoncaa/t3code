@@ -67,6 +67,11 @@ export function isQrShareableEndpoint(endpoint: AdvertisedEndpoint): boolean {
   return endpoint.status !== "unavailable" && endpoint.reachability !== "loopback";
 }
 
+/** Desktop runs on the app's custom scheme (t3code://app), which no other device can dial. */
+export function isShareablePairingOrigin(protocol: string): boolean {
+  return protocol === "http:" || protocol === "https:";
+}
+
 /** Desktop skips Tailscale probing until network/Serve is enabled to avoid macOS prompts; absence then
  * means unchecked. */
 export function missingTailscaleEndpointDescription(
