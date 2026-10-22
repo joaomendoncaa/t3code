@@ -166,7 +166,11 @@ import {
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { primaryServerKeybindingsAtom } from "../state/server";
-import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/projects";
+import {
+  environmentProjects,
+  projectEnvironment,
+  projectIconFallbacksByKeyAtom,
+} from "../state/projects";
 import { threadEnvironment } from "../state/threads";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../state/olderSettledShelf";
 import { useThreadSearch } from "../state/queries";
@@ -1060,6 +1064,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reportFailure: false,
   });
   const setThreadGroup = useOrchestrationCommand(threadEnvironment.setGroup, {
+    reportFailure: false,
+  });
+  const updateProject = useOrchestrationCommand(projectEnvironment.update, {
     reportFailure: false,
   });
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
@@ -2340,6 +2347,35 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
   });
 
+  const attemptProjectPin = (
+    projectRefs: readonly ScopedProjectRef[],
+    pinned: boolean,
+    threadRef: ScopedThreadRef,
+    threadPinned: boolean,
+  ) => {
+    void (async () => {
+      for (const ref of projectRefs) {
+        const result = await updateProject({
+          environmentId: ref.environmentId,
+          input: { projectId: ref.projectId, pinNewThreads: pinned },
+        });
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          const error = squashAtomCommandFailure(result);
+          toastManager.add(
+            stackedThreadToast({
+              type: "error",
+              title: pinned ? "Failed to pin project" : "Failed to unpin project",
+              description: error instanceof Error ? error.message : "An error occurred.",
+            }),
+          );
+          return;
+        }
+      }
+      // Pinning a project from a thread says that thread belongs in the pinned list too.
+      if (pinned && !threadPinned) attemptPin(threadRef);
+    })();
+  };
+
   const handleThreadDragStart = (event: DragStartEvent) => {
     const activeKey = String(event.active.id);
     contextDragKeyRef.current = activeKey;
@@ -3364,6 +3400,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const isSettled = settledThreadKeysRef.current.has(threadKey);
         const isSnoozed = snoozedThreadKeysRef.current.has(threadKey);
         const isPinned = thread.pinnedAt != null;
+        const projectGroup = projectGroupsRef.current.find((group) =>
+          group.memberProjectRefs.some(
+            (ref) =>
+              ref.environmentId === thread.environmentId && ref.projectId === thread.projectId,
+          ),
+        );
         const snoozePresets = resolveSnoozePresets(
           new Date(),
           timestampFormat,
@@ -3386,6 +3428,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   : {}),
                 branch: thread.branch ?? null,
                 isPinned,
+                projectPin: projectGroup
+                  ? {
+                      isPinned: projectGroup.memberProjects.some(
+                        (member) => member.pinNewThreads === true,
+                      ),
+                    }
+                  : null,
                 isSettled,
                 isSnoozed,
                 canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
@@ -3489,6 +3538,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }
             return;
           }
+          case "pin-project":
+          case "unpin-project":
+            if (projectGroup) {
+              attemptProjectPin(
+                projectGroup.memberProjectRefs,
+                clicked.value === "pin-project",
+                threadRef,
+                isPinned,
+              );
+            }
+            return;
           case "rename":
             startThreadRename(threadRef, thread.title);
             return;
