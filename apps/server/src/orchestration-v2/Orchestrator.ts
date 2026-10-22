@@ -4384,6 +4384,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       (yield* serverSettings.getSettings.pipe(Effect.orDie)).threadGroupsEnabled
         ? command.group
         : undefined;
+    const project = yield* projects.get(command.projectId).pipe(mapDispatchError(command));
+    const pinNewThreads =
+      Option.isSome(project) && project.value.deletedAt === null && project.value.pinNewThreads;
     const thread: OrchestrationV2AppThread = {
       createdBy: command.createdBy,
       creationSource: command.creationSource,
@@ -4421,6 +4424,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       settledAt: null,
       snoozedUntil: null,
       snoozedAt: null,
+      pinnedAt: pinNewThreads ? now : null,
       lastVisitedAt: null,
       deletedAt: null,
     };

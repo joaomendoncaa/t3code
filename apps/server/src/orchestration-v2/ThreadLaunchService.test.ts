@@ -312,6 +312,7 @@ function makeHarness(options: HarnessOptions = {}) {
               defaultThreadEnvMode: null,
               hasCustomTitle: false,
               autoPull: false,
+              pinNewThreads: false,
               faviconPath: null,
               projectIcon: null,
               scripts: project.scripts,
