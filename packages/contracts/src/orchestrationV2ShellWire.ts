@@ -138,6 +138,7 @@ export const PROJECT_SHELL_WIRE_POLICY = {
   defaultModelSelection: "null",
   defaultThreadEnvMode: "keep",
   autoPull: "keep",
+  pinNewThreads: "keep",
   faviconPath: "keep",
   projectIcon: "keep",
   scripts: "empty-array",
