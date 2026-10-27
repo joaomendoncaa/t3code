@@ -2001,6 +2001,90 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
     }),
   );
 
+  it.effect("attaches a published HTML render to completed OpenCode MCP calls", () =>
+    Effect.gen(function* () {
+      const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+      const input = { html: "<p>hockey stick</p>", title: "FAFO", height: 294 };
+      const page = {
+        attachmentId: "thread-opencode-html-render-html",
+        title: "FAFO",
+        height: 294,
+      };
+      const a = yield* openHarness({
+        suffix: "html-render",
+        sdk: { mcp: { status: async () => ok({ "t3-code": { status: "connected" } }) } },
+      });
+      yield* Effect.addFinalizer(() => mcpSessions.clear(a.threadId));
+      yield* mcpSessions.recordHtmlRender(a.threadId, input, page);
+      yield* a.thread.startTurn("hello");
+      const part = ev.tool(
+        "html-render-call",
+        "t3-code_html_render",
+        {
+          status: "completed",
+          input,
+          title: "Render HTML",
+          metadata: {},
+          output: "Shown to the reader above your reply.",
+          time: { start: 1, end: 2 },
+        },
+        "root",
+        "html-render-assistant",
+        "html-render-part",
+      );
+      yield* a.push(part, part, ev.compacted());
+      yield* a.harness.awaitEventOf("turn_item.updated", (e) => e.turnItem.type === "compaction");
+      const renders = a.harness
+        .eventsOf("turn_item.updated")
+        .flatMap((e) =>
+          e.turnItem.type === "dynamic_tool" && e.turnItem.toolName === "t3-code_html_render"
+            ? [e.turnItem.output]
+            : [],
+        );
+      assert.deepEqual(renders, [{ htmlRender: page }, { htmlRender: page }]);
+      assert.isUndefined(yield* mcpSessions.takeHtmlRender(a.threadId, input));
+    }),
+  );
+
+  it.effect("lifts HTML pages out of Code Mode execute output", () =>
+    Effect.gen(function* () {
+      const page = {
+        attachmentId: "thread-opencode-execute-render-html",
+        title: "Chart",
+        height: 320,
+      };
+      const output = JSON.stringify({ chart: { htmlRender: page } });
+      const a = yield* openHarness({ suffix: "execute-render" });
+      yield* a.thread.startTurn("hello");
+      yield* a.push(
+        ev.tool(
+          "execute-call",
+          "execute",
+          {
+            status: "completed",
+            input: { code: "return { chart: { htmlRender: page } }" },
+            title: "Execute",
+            metadata: {},
+            output,
+            time: { start: 1, end: 2 },
+          },
+          "root",
+          "execute-assistant",
+          "execute-part",
+        ),
+        ev.compacted(),
+      );
+      yield* a.harness.awaitEventOf("turn_item.updated", (e) => e.turnItem.type === "compaction");
+      const items = a.harness.eventsOf("turn_item.updated").map((e) => e.turnItem);
+      const render = items.find(
+        (item) => item.type === "dynamic_tool" && item.toolName === "html_render",
+      );
+      assert.deepEqual(render?.type === "dynamic_tool" ? render.output : null, {
+        htmlRender: page,
+      });
+    }),
+  );
+
   it.effect(
     "admits native commands on receipt, survives HTTP timeouts, and compacts via summarize",
     () =>

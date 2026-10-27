@@ -2898,6 +2898,82 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       }),
   );
 
+  it.effect("renders a published HTML attachment from a completed T3 MCP call", () =>
+    Effect.gen(function* () {
+      const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+      yield* Effect.addFinalizer(() => mcpSessions.clear(threadId));
+      const input = { html: "<p>hockey stick</p>", title: "FAFO", height: 294 };
+      const page = {
+        attachmentId: "thread-opencode2-adapter-html",
+        title: "FAFO",
+        height: 294,
+      };
+      yield* mcpSessions.recordHtmlRender(threadId, input, page);
+      const name = "t3-code-thread_opencode2-adapter_html_render";
+      const { harness, thread } = yield* openResumed([
+        ...promptSeq(),
+        execStart(),
+        ...toolOk(
+          "call-render",
+          name,
+          input,
+          [{ type: "text", text: "Shown to the reader above your reply." }],
+          {},
+          true,
+        ),
+        execOk(),
+      ]);
+      yield* thread.turn("hi");
+      const items = harness
+        .eventsOf("turn_item.updated")
+        .flatMap((e) =>
+          e.turnItem.nativeItemRef?.nativeId?.endsWith("call-render") ? [e.turnItem] : [],
+        );
+      const completed = items.at(-1);
+      assert.equal(completed?.type, "dynamic_tool");
+      assert.deepEqual(completed?.type === "dynamic_tool" ? completed.output : null, {
+        htmlRender: page,
+      });
+      assert.isUndefined(yield* mcpSessions.takeHtmlRender(threadId, input));
+    }),
+  );
+
+  it.effect("lifts HTML pages out of Code Mode execute output", () =>
+    Effect.gen(function* () {
+      const page = {
+        attachmentId: "thread-opencode2-adapter-execute-html",
+        title: "Chart",
+        height: 320,
+      };
+      const output = JSON.stringify({ chart: { htmlRender: page } });
+      const { harness, thread } = yield* openResumed([
+        ...promptSeq(),
+        execStart(),
+        ...toolOk(
+          "call-execute",
+          "execute",
+          { code: "return { chart: { htmlRender: page } }" },
+          [{ type: "text", text: output }],
+          {},
+          true,
+        ),
+        execOk(),
+      ]);
+      yield* thread.turn("hi");
+      const items = harness
+        .eventsOf("turn_item.updated")
+        .flatMap((e) =>
+          e.turnItem.nativeItemRef?.nativeId?.includes("call-execute") ? [e.turnItem] : [],
+        );
+      const render = items.find(
+        (item) => item.type === "dynamic_tool" && item.toolName === "t3-code.html_render",
+      );
+      assert.deepEqual(render?.type === "dynamic_tool" ? render.output : null, {
+        htmlRender: page,
+      });
+    }),
+  );
+
   it.effect(
     "re-registers T3 MCP each turn, drops instructions on failure, and names servers within limits",
     () =>
