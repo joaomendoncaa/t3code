@@ -44,7 +44,7 @@ export function AssistantSelectionToolbar({
     placement: Pick<
       Parameters<typeof resolveSelectionToolbarPosition>[0],
       "bounds" | "selection" | "anchorLeft"
-    >;
+    > & { readonly centerX: number };
     sourceAnchor: AssistantCitationSourceAnchor;
   } | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -52,7 +52,7 @@ export function AssistantSelectionToolbar({
   const backgroundThread = use(BackgroundThreadContext);
   const gt = useGT();
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the toolbar DOM node and places it beside the selection before paint; its size follows the actions shown
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the toolbar DOM node and places it above the selection's center before paint; its size follows the actions shown
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
     if (!toolbar || !selection) return;
@@ -61,8 +61,10 @@ export function AssistantSelectionToolbar({
     // an earlier position near the right edge would wrap them sooner.
     toolbar.style.left = "0px";
     toolbar.style.maxWidth = `${resolveSelectionToolbarMaxWidth({ bounds: selection.placement.bounds, viewport })}px`;
+    const { centerX, ...placement } = selection.placement;
     const position = resolveSelectionToolbarPosition({
-      ...selection.placement,
+      ...placement,
+      anchorLeft: centerX - toolbar.offsetWidth / 2,
       size: { width: toolbar.offsetWidth, height: toolbar.offsetHeight },
       viewport,
     });
@@ -147,6 +149,8 @@ export function AssistantSelectionToolbar({
           selection: rect,
           // The message's own edge, so every selection in it shows the actions in one column.
           anchorLeft: captured.source.getBoundingClientRect().left,
+          // Centered over the selection so the actions never cover the text being cited.
+          centerX: rect.left + rect.width / 2,
         },
       });
     };
