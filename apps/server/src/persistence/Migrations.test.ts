@@ -134,6 +134,24 @@ describe("runMigrations", () => {
   );
 
   it.effect("rejects unknown migrations but permits a lower partial target", () =>
+  it.effect("repairs a fork build that recorded the pin migration at an upstream id", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 133 });
+      // An older fork shipped pin-project as id 134, the id upstream later gave link search text.
+      yield* sql`
+        INSERT INTO effect_sql_migrations (migration_id, name)
+        VALUES (134, 'ProjectionProjectsPinNewThreads')
+      `;
+
+      assert.deepStrictEqual(
+        yield* runMigrations(),
+        v2Migrations.filter(([id]) => id > 133),
+      );
+      assert.deepStrictEqual(yield* history, migrationManifest);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();

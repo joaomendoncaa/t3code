@@ -322,7 +322,6 @@ export class ServerUpdateResumeTimeoutError extends Schema.TaggedError<ServerUpd
       msg`Could not confirm that the server resumed on clankers@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
     ];
   }
-  }
 }
 
 export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<ServerUpdateProgressIncompleteError>()(
@@ -339,7 +338,6 @@ export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<Serv
     return [
       msg`The clankers@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
     ];
-  }
   }
 }
 

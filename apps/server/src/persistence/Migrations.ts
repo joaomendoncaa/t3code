@@ -563,6 +563,37 @@ const manifestNames = new Map<number, string>(migrationManifest);
 export const BUILD_MIGRATION_HEAD = Math.max(...migrationManifest.map(([id]) => id));
 type MigrationRow = { readonly id: number; readonly name: string };
 
+/**
+ * This fork shipped `ProjectionProjectsPinNewThreads` at ids upstream later claimed, so a database
+ * written by an older build records that name at a foreign id. Drop the stale row and let the
+ * migrator replay the id's real migration; the pin migration's column guard makes its replay a
+ * no-op. Without this, the recorded id skips upstream's migrations and startup refuses to run.
+ */
+const MOVED_MIGRATION_NAMES = ["ProjectionProjectsPinNewThreads"] as const;
+
+const reconcileMovedMigrations = Effect.fn("reconcileMovedMigrations")(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const tables = yield* sql`
+    SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'
+  `;
+  if (tables.length === 0) return;
+  for (const name of MOVED_MIGRATION_NAMES) {
+    const currentId = migrationEntries.find(([, entryName]) => entryName === name)?.[0];
+    if (currentId === undefined) continue;
+    // Check before writing: a query_only connection must not attempt a write it does not need.
+    const stale = yield* sql`
+      SELECT migration_id FROM effect_sql_migrations
+      WHERE name = ${name} AND migration_id <> ${currentId}
+      LIMIT 1
+    `;
+    if (stale.length === 0) continue;
+    yield* sql`
+      DELETE FROM effect_sql_migrations
+      WHERE name = ${name} AND migration_id <> ${currentId}
+    `;
+  }
+});
+
 // A track switch is safe only when this build knows the recorded V2 history. Older
 // databases can have site-local migrations before V2, so those remain warnings.
 export function checkMigrationHistory(
@@ -593,6 +624,10 @@ export function checkMigrationHistory(
     if (id < FIRST_V2_MIGRATION_ID || id > latest || id > throughId) continue;
     const actual = names.get(id);
     if (actual !== name) {
+      // A fork migration recorded at an id upstream later claimed is replayed, not skipped.
+      if (actual !== undefined && (MOVED_MIGRATION_NAMES as readonly string[]).includes(actual)) {
+        continue;
+      }
       return {
         reason: `This database's migration history would skip ${id}_${name} (recorded: ${actual ?? "nothing"}). Start the build that wrote it, or report this migration history so an upgrade path can be added.`,
       };
@@ -659,6 +694,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   toMigrationInclusive,
 }: RunMigrationsOptions = {}) {
   const progress = yield* Effect.serviceOption(DatabaseMigrationProgress.DatabaseMigrationProgress);
+  yield* reconcileMovedMigrations();
   const { latest: latestRecordedId, preview } = yield* checkMigrations(toMigrationInclusive);
   // The desktop waits past its readiness budget until the finished line follows this one.
   if (preview || latestRecordedId < (toMigrationInclusive ?? BUILD_MIGRATION_HEAD)) {

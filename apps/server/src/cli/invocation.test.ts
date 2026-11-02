@@ -140,7 +140,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
         ["npm/_npx/hash/node_modules/clankers/dist/bin.mjs", "npx"],
         ["npm/_npx/hash/node_modules/clankers/bin/clankers.mjs", "npx"],
         ["pnpm/dlx/hash/node_modules/clankers/dist/bin.mjs", "pnpm-dlx"],
-        [".bun/install/cache/t3/dist/bin.mjs", "bunx"],
+        [".bun/install/cache/clankers/dist/bin.mjs", "bunx"],
       ] as const) {
         const entry = path.join(root, relative);
         yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
