@@ -265,7 +265,7 @@ function makeSubcommandEntries(
     },
     {
       name: "service",
-      description: "Manage the T3 Code background service.",
+      description: "Manage the Clankers background service.",
       load: () => import("./cli/service.ts").then((m) => m.serviceCommand),
     },
     {

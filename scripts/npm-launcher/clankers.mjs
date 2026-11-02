@@ -75,7 +75,8 @@ async function download(url, file) {
   return hash.digest("hex");
 }
 
-const executable = (dir) => path.join(dir, process.platform === "win32" ? "clankers.exe" : "clankers");
+const executable = (dir) =>
+  path.join(dir, process.platform === "win32" ? "clankers.exe" : "clankers");
 
 async function install(dir, key) {
   const archive = `clankers-${version}-${key}.${process.platform === "win32" ? "zip" : "tar.gz"}`;
