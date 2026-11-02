@@ -96,6 +96,7 @@ vi.mock("~/hooks/useTheme", () => ({
   useRenderedAppearance: () => "dark",
   getRenderedAppearance: () => "dark",
   subscribeRenderedAppearance: () => () => {},
+  useTheme: () => ({ theme: "dark", resolvedTheme: "dark" }),
 }));
 vi.mock("~/state/queries", () => ({
   useCheckpointDiff: (_input: unknown, options?: { readonly enabled?: boolean }) => {

@@ -91,6 +91,7 @@ export const layerTaskFoldersWithGit = (
     deletedAt: null,
     workspaceRoot: state.workspaceRoot,
     trackedFolders: state.trackedFolders,
+    pinNewThreads: false,
   });
   return TaskFolders.layer.pipe(
     Layer.provideMerge(

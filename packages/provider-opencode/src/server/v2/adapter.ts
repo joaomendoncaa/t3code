@@ -75,16 +75,19 @@ import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeI
 import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
-import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
+import { HTML_RENDER_TOOL_NAME, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import {
   htmlRenderFromToolItem,
+  htmlRendersFromToolOutput,
   SEND_TO_USER_TOOL_NAME,
   sentMessageFromToolItem,
 } from "@t3tools/shared/toolOutput";
 import { compareSemverVersions } from "@t3tools/shared/semver";
+import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { modelSelectionsEqual, trimMessageText } from "@t3tools/shared/model";
 import { causeErrorTag } from "@t3tools/shared/observability";
+
 
 import {
   isProviderNativeImageAttachment,
@@ -950,6 +953,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     const pending = new Map<RuntimeRequestId, PendingRequest>();
     const lock = yield* Semaphore.make(1);
     const clearing = new Map<string, Deferred.Deferred<void>>();
+    // OpenCode 2 returns MCP results as text; keep the published page for repeated completion events.
+    const htmlRendersByToolCallId = new Map<string, HtmlRenderReference>();
     const stagedReverts = new Set<string>();
     const sessionGates = yield* KeyedLock.make<string>();
     const exclusive =
@@ -1572,7 +1577,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       }
       // Strip only a duplicate returned sentMessage so images and other fields stay on the wrapper
       // while nested send_to_user calls emit in their original call order.
-      const turnItem = openCodeToolTurnItem(
+      let turnItem = openCodeToolTurnItem(
         {
           ...itemBase(state, turn, nativeId, settled, startedAt, completedAt, updatedAt),
           ...(result?.nativeTaskId === undefined
@@ -1590,9 +1595,25 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               : undefined,
         },
       );
+      if (status === "completed" && resolveT3McpToolId(tool.name) === HTML_RENDER_TOOL_NAME) {
+        const reported = htmlRenderFromToolItem({ toolName: tool.name, output: result?.output });
+        if (reported !== undefined) {
+          yield* mcpSessions
+            .takeHtmlRender(turn.input.threadId, tool.input, reported)
+            .pipe(Effect.ignore);
+        } else {
+          const key = `${turn.input.threadId}:${nativeId}`;
+          const page =
+            htmlRendersByToolCallId.get(key) ??
+            (yield* mcpSessions.takeHtmlRender(turn.input.threadId, tool.input));
+          if (page !== undefined && turnItem.type === "dynamic_tool") {
+            htmlRendersByToolCallId.set(key, page);
+            turnItem = { ...turnItem, output: { htmlRender: page } };
+          }
+        }
+      }
       yield* emit({ type: "turn_item.updated", driver, turnItem });
       if (status === "running" || mcpServerName === undefined) return;
-      // A script that returns the reference already renders through its own item.
       const returnedPage =
         turnItem.type === "dynamic_tool" ? htmlRenderFromToolItem(turnItem) : undefined;
       const pages = openCodeCodeModeHtmlRenders(result?.metadata, mcpServerName);
@@ -1622,6 +1643,22 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           input: { title: page.title, height: page.height },
           output: { htmlRender: page },
         });
+      }
+      // Code Mode reports nested calls by input; a script's text result carries its own page.
+      if (tool.name.toLowerCase() === "execute") {
+        for (const [index, page] of htmlRendersFromToolOutput(result?.output).entries()) {
+          if (page.attachmentId === returnedPage?.attachmentId) continue;
+          const pageId = `${nativeId}:${HTML_RENDER_TOOL_NAME}:output:${index}`;
+          if (turn.takenPages.has(pageId)) continue;
+          turn.takenPages.add(pageId);
+          recoveredItems.push({
+            index: pages.length + index,
+            id: pageId,
+            toolName: `t3-code.${HTML_RENDER_TOOL_NAME}`,
+            input: { title: page.title, height: page.height },
+            output: { htmlRender: page },
+          });
+        }
       }
       recoveredItems.sort((left, right) => left.index - right.index);
       for (const item of recoveredItems) {
