@@ -223,6 +223,10 @@ export const make = Effect.gen(function* () {
     const mainContentsClick = (command: DesktopWindow.MainWindowContentsCommand) => () => {
       runMenuEffect(command, runMainContentsCommand(command));
     };
+    // Quit stays reachable from the menu; its default accelerator is removed so the chord is free.
+    const quitClick = () => {
+      void runPromise(electronApp.quit);
+    };
     const template: Electron.MenuItemConstructorOptions[] = [];
 
     if (environment.platform === "darwin") {
@@ -250,7 +254,10 @@ export const make = Effect.gen(function* () {
             label: m(msg({ context: "macOS app menu item, shows hidden apps" })`Show All`),
           },
           { type: "separator" },
-          { role: "quit", label: m(msg`Quit ${{ appName: environment.displayName }}`) },
+          {
+            label: m(msg`Quit ${{ appName: environment.displayName }}`),
+            click: quitClick,
+          },
         ],
       });
     }
@@ -284,11 +291,11 @@ export const make = Effect.gen(function* () {
           environment.platform === "darwin"
             ? { label: m(msg("Close Window")), click: (_item, window) => window?.close() }
             : {
-                role: "quit",
                 label:
                   environment.platform === "win32"
                     ? m(msg({ context: "File menu item, quits the app" })`Exit`)
                     : m(msg("Quit")),
+                click: quitClick,
               },
         ],
       },
