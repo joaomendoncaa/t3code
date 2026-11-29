@@ -12,7 +12,6 @@ import {
   pullRequestSurface,
   pullRequestSurfaceId,
   withPullRequestUrlHost,
-  selectThreadPanelOpen,
   selectActiveRightPanel,
   selectActiveRightPanelSurface,
   selectThreadPanelOpen,
