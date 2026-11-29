@@ -1,6 +1,6 @@
 # The patches branch
 
-`jm/patches` is this fork's whole delta against upstream: a couple of dozen commits replayed onto
+`jm/patches` is this fork's whole delta against upstream: roughly two dozen commits replayed onto
 `origin/main`. Upstream is never merged in. Every rule here exists to keep that replay mechanical.
 
 ## What may diverge
@@ -45,7 +45,8 @@ Resolve one commit at a time, `git add -A`, `continue`. The rebase is done when 
 
 Rebase while the branch is young. Every upstream week you wait is another week of upstream commits
 to conflict against; a branch that is a month stale is a day's work, and one that is two days stale
-is a coffee break.
+is a coffee break. Upstream lands commits all day, so `start` can stop on conflicts minutes after a
+clean rebase: that is the branch aging, not a broken tool.
 
 If upstream implemented a patch outright, drop it (`git rebase --skip`) rather than resolving it
 into a second copy of the same feature.
@@ -69,8 +70,9 @@ drops the upstream feature the conflict arrived with, and it is the failure that
 ## After the rebase
 
 1. `vp i` when `pnpm-lock.yaml` moved; a build otherwise runs without the new dependencies.
-2. `node scripts/fork/patches.ts check` until green. Some failures predate the branch — prove that
-   by stashing your changes on the same tree instead of chasing them.
+2. `node scripts/fork/patches.ts check` until green. The driver carries a short allowlist of failures
+   it has proven on `origin/main` on this machine; add to it only with that proof
+   (`git checkout --detach origin/main` and run the same test), never to make a red branch pass.
 3. Rebuild the app with your rebuild script (`clankers-rebuild --fast`). It stages the build, boots
    the new server against a copy of the live database, and only then restarts the app. That startup
    check is the only proof the branch can still open the database; never install around it.
