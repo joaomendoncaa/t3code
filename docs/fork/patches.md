@@ -43,6 +43,9 @@ same gates every time.
 Resolve one commit at a time, `git add -A`, `continue`. The rebase is done when `check` passes and
 `git status` is clean.
 
+Before resolving, read the commit being replayed (`cat "$(git rev-parse --git-path rebase-merge)/stopped-sha"`
+then `git show` it): the intent in its message and diff is what the resolution must preserve.
+
 Rebase while the branch is young. Every upstream week you wait is another week of upstream commits
 to conflict against; a branch that is a month stale is a day's work, and one that is two days stale
 is a coffee break. Upstream lands commits all day, so `start` can stop on conflicts minutes after a
