@@ -2364,8 +2364,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           toastManager.add(
             stackedThreadToast({
               type: "error",
-              title: pinned ? "Failed to pin project" : "Failed to unpin project",
-              description: error instanceof Error ? error.message : "An error occurred.",
+              title: pinned ? gt`Failed to pin project` : gt`Failed to unpin project`,
+              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
             }),
           );
           return;
