@@ -110,7 +110,8 @@ it.layer(layerTest)("clankers uninstall command", (it) => {
         const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "clankers-uninstall-cli-test-" });
         const baseDir = path.join(home, ".t3");
-        const entry = (version: string) => path.join(baseDir, "runtime/versions", version, "clankers");
+        const entry = (version: string) =>
+          path.join(baseDir, "runtime/versions", version, "clankers");
         const installed = entry("0.1.0");
         for (const executable of [installed, entry(packageJson.version)]) {
           yield* fs.makeDirectory(path.dirname(executable), { recursive: true });

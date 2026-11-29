@@ -342,7 +342,13 @@ it.layer(NodeServices.layer)("clankers update launcher", (it) => {
         yield* fs.makeDirectory(physicalVersions, { recursive: true });
         yield* fs.symlink(physicalHome, linkedHome);
         const launchedAs = path.join(physicalVersions, "1.0.0", "clankers.exe");
-        const targetEntryPath = path.join(linkedHome, "runtime", "versions", "2.0.0", "clankers.exe");
+        const targetEntryPath = path.join(
+          linkedHome,
+          "runtime",
+          "versions",
+          "2.0.0",
+          "clankers.exe",
+        );
         const shim = path.join(root, "bin", "clankers.cmd");
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
         yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
@@ -476,7 +482,11 @@ it.layer(NodeServices.layer)("clankers update launcher", (it) => {
     // An interrupted append cut this record short.
     { name: "an unterminated launcher record", recorded: "/opt/t" },
     // Another process's append is cut short after clankers update reads the records.
-    { name: "a record cut short after the read", recorded: "/opt/clankers\n", cut: "/opt/clankers" },
+    {
+      name: "a record cut short after the read",
+      recorded: "/opt/clankers\n",
+      cut: "/opt/clankers",
+    },
   ])("keeps the runtime a repointed launcher off PATH points at with $name", ({ recorded, cut }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -612,7 +622,8 @@ it.layer(NodeServices.layer)("clankers update checks the database before switchi
     stdoutInvalidUtf8: false,
     stderrInvalidUtf8: false,
   });
-  const blockedReason = "This database has migrations that clankers@0.1.8 does not know: 79_example.";
+  const blockedReason =
+    "This database has migrations that clankers@0.1.8 does not know: 79_example.";
 
   it.effect.each([
     {

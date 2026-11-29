@@ -134,6 +134,21 @@ describe("runMigrations", () => {
   );
 
   it.effect("rejects unknown migrations but permits a lower partial target", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      assert.deepStrictEqual(yield* runMigrations({ toMigrationInclusive: 55 }), []);
+      yield* sql`
+        INSERT INTO effect_sql_migrations (migration_id, name)
+        VALUES (${newerMigrationId}, 'NewerV2Migration')
+      `;
+
+      const failure = yield* Effect.flip(runMigrations());
+      assert.equal(failure._tag, "MigrationError");
+      assert.include(failure.message, `${newerMigrationId}_NewerV2Migration`);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
   it.effect("repairs a fork build that recorded the pin migration at an upstream id", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -149,21 +164,6 @@ describe("runMigrations", () => {
         v2Migrations.filter(([id]) => id > 133),
       );
       assert.deepStrictEqual(yield* history, migrationManifest);
-    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
-  );
-
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations();
-      assert.deepStrictEqual(yield* runMigrations({ toMigrationInclusive: 55 }), []);
-      yield* sql`
-        INSERT INTO effect_sql_migrations (migration_id, name)
-        VALUES (${newerMigrationId}, 'NewerV2Migration')
-      `;
-
-      const failure = yield* Effect.flip(runMigrations());
-      assert.equal(failure._tag, "MigrationError");
-      assert.include(failure.message, `${newerMigrationId}_NewerV2Migration`);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
