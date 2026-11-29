@@ -2,6 +2,7 @@
 // existing diff panel. No GitHub auth, repo pickers or differ server: rows
 // come from T3's diff props, and `dark` comes from T3's theme.
 import { useEffect, useRef, useState } from "react";
+import { T } from "gt-react";
 
 import { useTheme } from "../../hooks/useTheme";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -194,7 +195,9 @@ export default function DifferTreeView(props: DifferTreeViewProps) {
           onMouseLeave={() => setHover(null)}
         >
           {list.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-muted-foreground">No changes in scope.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">
+              <T>No changes in scope.</T>
+            </p>
           ) : (
             <DiffCanvas
               rows={list}
