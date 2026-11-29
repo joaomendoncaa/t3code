@@ -155,3 +155,14 @@ Read the matching doc before changing code in that area; code review enforces th
 - No continuously repainting animations; they peg the GPU on high-refresh displays.
 - Security matters, but do not over-index on dev-mode or maintainer-only features. Read [SECURITY.md](SECURITY.md) before auditing or triaging reports.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
+
+## This fork: the patches branch
+
+This checkout is the Clankers fork. `jm/patches` holds our delta and is replayed onto `origin/main`;
+we never merge upstream into it. Read [docs/fork/patches.md](docs/fork/patches.md) before your first
+commit here and before any rebase work — it decides how a change is committed so the next replay
+stays mechanical, and it owns the resolution rules for the files that always conflict.
+
+Commit finished work to `jm/patches` as one focused commit as soon as it passes typecheck and its
+test, and leave the tree clean: uncommitted work cannot be rebased. No PRs, and no push to `fork`,
+unless asked.
