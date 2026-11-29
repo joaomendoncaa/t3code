@@ -2,6 +2,7 @@
 // framebuffer, constant memory: only the visible window is drawn.
 // T3 adaptation (theme, repo context, auth) lives in DifferTreeView.tsx.
 import { useEffect, useReducer, useRef } from "react";
+import { part, plural, useGT } from "gt-react";
 import { observeResize } from "~/lib/observeResize";
 import { STATUS_META, rowKey, type Cell, type Row, type Status } from "./rows";
 import { KINDS, iconImg, onIconLoad, themeIcon } from "./icons";
@@ -221,6 +222,7 @@ export default function DiffCanvas({
   font?: string;
   markFont?: string;
 }) {
+  const gt = useGT();
   const ref = useRef<HTMLCanvasElement>(null);
   const [iconTick, bump] = useReducer((n: number) => n + 1, 0);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the shared icon cache so loaded icons repaint
@@ -424,7 +426,13 @@ export default function DiffCanvas({
     <canvas
       ref={ref}
       role="img"
-      aria-label={`${rows.length} diff rows`}
+      aria-label={gt`${plural(
+        { count: rows.length },
+        {
+          one: part`${{ count: rows.length }} diff row`,
+          other: part`${{ count: rows.length }} diff rows`,
+        },
+      )}`}
       className="absolute inset-0 h-full w-full"
     />
   );

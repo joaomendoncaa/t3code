@@ -165,6 +165,7 @@ const DIFF_FILE_TREE_STORAGE_KEY = "t3code.diffFileTreeOpen";
 const EMPTY_COLLAPSED_DIFF_FILE_KEYS: ReadonlySet<string> = new Set();
 
 /** Pierre change type -> differ tree status. Unknown kinds read as modified. */
+/* oxlint-disable t3code/no-untranslated-copy -- status keys compared as data, never rendered */
 function differFileStatusForType(type: string): DifferFileStatus {
   switch (type) {
     case "new":
@@ -178,6 +179,7 @@ function differFileStatusForType(type: string): DifferFileStatus {
       return "Modified";
   }
 }
+/* oxlint-enable t3code/no-untranslated-copy */
 
 // The diff view calls its header slots again for every file whenever the panel renders;
 // memo keeps a file's header from rendering again while its own props are unchanged.
@@ -1860,7 +1862,7 @@ export default function DiffPanel({
             <TooltipTrigger
               render={
                 <Toggle
-                  aria-label={differTreeView ? "Show file list view" : "Show differ tree view"}
+                  aria-label={differTreeView ? gt`Show file list view` : gt`Show differ tree view`}
                   variant="ghost"
                   size="sm"
                   pressed={differTreeView}
@@ -1871,7 +1873,7 @@ export default function DiffPanel({
               <ListTreeIcon className="size-3.5" />
             </TooltipTrigger>
             <TooltipPopup side="top">
-              {differTreeView ? "Show file list view" : "Show differ tree view"}
+              {differTreeView ? gt`Show file list view` : gt`Show differ tree view`}
             </TooltipPopup>
           </Tooltip>
         )}

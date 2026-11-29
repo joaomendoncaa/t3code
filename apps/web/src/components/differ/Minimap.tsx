@@ -1,6 +1,7 @@
 // Overview rail, vendored from the differ project. Height maps 1:1 to camera
 // space, so a node keeps its Y across zoom, pan and fold; click centers it.
 import { useEffect, useRef } from "react";
+import { useGT } from "gt-react";
 import { observeResize } from "~/lib/observeResize";
 import { STATUS_META, rowKey, type Row } from "./rows";
 import { LIGHT_FG, type Cam } from "./DiffCanvas";
@@ -99,6 +100,7 @@ export default function Minimap({
   dark?: boolean;
   hl?: Set<string> | null;
 }) {
+  const gt = useGT();
   const ref = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const mode = useRef<null | "pan" | "top" | "bottom">(null);
@@ -276,7 +278,7 @@ export default function Minimap({
         else onRange(0, ve);
       }}
     >
-      <canvas ref={ref} role="img" aria-label="minimap overview" className="h-full w-full" />
+      <canvas ref={ref} role="img" aria-label={gt`Minimap overview`} className="h-full w-full" />
     </div>
   );
 }
