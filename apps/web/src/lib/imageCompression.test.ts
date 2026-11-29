@@ -43,8 +43,15 @@ beforeEach(() => {
   );
 });
 
+const PNG_IEND_BYTES = [0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
+
 function makeFile(sizeBytes: number, type = "image/png"): File {
-  return new File([new Uint8Array(sizeBytes).fill(7)], "shot.png", { type });
+  const bytes = new Uint8Array(sizeBytes).fill(7);
+  // A real PNG closes with IEND, which attachment intake checks before anything else.
+  if (type === "image/png" && sizeBytes >= PNG_IEND_BYTES.length) {
+    bytes.set(PNG_IEND_BYTES, sizeBytes - PNG_IEND_BYTES.length);
+  }
+  return new File([bytes], "shot.png", { type });
 }
 
 function makeHeicFile(options?: {
@@ -141,6 +148,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.createImageBitmap = originalCreateImageBitmap;
   globalThis.OffscreenCanvas = originalOffscreenCanvas;
+});
+
+describe("incomplete image attachments", () => {
+  it("refuses a PNG cut mid-stream instead of sending it to the provider", async () => {
+    const truncated = makeFile(500_000);
+    const cut = new File([truncated.slice(0, truncated.size - 4096)], truncated.name, {
+      type: truncated.type,
+    });
+
+    expect(await prepareImageForAttachment(cut, 20 * 1024 * 1024)).toEqual({
+      ok: false,
+      reason: "unreadable",
+    });
+    expect(await compressImageForStash(cut)).toEqual({ ok: false, reason: "unreadable" });
+  });
+
+  it("still accepts a complete PNG", async () => {
+    const result = await prepareImageForAttachment(makeFile(3), 20 * 1024 * 1024);
+
+    expect(result.ok).toBe(true);
+  });
 });
 
 describe("compressImageForStash", () => {
@@ -275,8 +303,18 @@ describe("attachment max edge", () => {
     ...u16(height),
     ...u16(width),
   ];
+  const imageEnd = (type: string) =>
+    type === "image/png"
+      ? [0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]
+      : type === "image/jpeg"
+        ? [0xff, 0xd9]
+        : [0x3b];
   const image = (header: number[], name: string, type: string) =>
-    new File([new Uint8Array([...header, ...new Uint8Array(2048).fill(7)])], name, { type });
+    new File(
+      [new Uint8Array([...header, ...new Uint8Array(2048).fill(7), ...imageEnd(type)])],
+      name,
+      { type },
+    );
 
   function stubDecoder(bitmapSize: { width: number; height: number }) {
     const decode = vi.fn(async () => ({ ...bitmapSize, close: vi.fn() }));

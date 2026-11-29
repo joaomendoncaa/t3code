@@ -3,6 +3,7 @@ import {
   fitImageAttachmentSize,
   IMAGE_ATTACHMENT_MAX_EDGE,
 } from "@t3tools/client-runtime/image-attachment-size";
+import { IMAGE_END_MARKER_BYTES, imageTailIsComplete } from "@t3tools/shared/image";
 import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";
@@ -187,6 +188,16 @@ export function readFileAsDataUrl(file: Blob): Promise<string> {
     });
     reader.readAsDataURL(file);
   });
+}
+
+/**
+ * A cut-off file still decodes, as a partial picture, so nothing downstream refuses it until the
+ * provider rejects the whole turn. Only the tail is read.
+ */
+async function imageBytesEndCleanly(file: File): Promise<boolean> {
+  if (file.size <= IMAGE_END_MARKER_BYTES) return true;
+  const tail = new Uint8Array(await file.slice(file.size - IMAGE_END_MARKER_BYTES).arrayBuffer());
+  return imageTailIsComplete(file.type, tail);
 }
 
 function dataUrlLength(blob: Blob): number {
@@ -459,6 +470,9 @@ export async function compressImageForStash(
   budgetChars: number = MAX_STASH_IMAGE_DATA_URL_CHARS,
 ): Promise<CompressStashImageResult> {
   try {
+    if (!(await imageBytesEndCleanly(file))) {
+      return { ok: false, reason: "unreadable" };
+    }
     if (dataUrlLength(file) <= budgetChars) {
       return {
         ok: true,
@@ -646,6 +660,7 @@ export async function prepareImageForAttachment(
   file: File,
   maxBytes: number,
 ): Promise<CompressImageFileResult> {
+  if (!(await imageBytesEndCleanly(file))) return { ok: false, reason: "unreadable" };
   if (!isHeicImageFile(file)) return compressImageToByteLimit(file, maxBytes);
   const prepared = await prepareHeicImage(file).image;
   if (!prepared.ok || prepared.file.size <= maxBytes) return prepared;

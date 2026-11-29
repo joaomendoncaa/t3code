@@ -29,6 +29,40 @@ export function isSvgAttachment(attachment: {
   );
 }
 
+/** Enough to hold any format's end marker, so callers only read a file's tail. */
+export const IMAGE_END_MARKER_BYTES = 64;
+
+const PNG_IEND_CHUNK = [0x49, 0x45, 0x4e, 0x44] as const;
+const JPEG_END = [0xff, 0xd9] as const;
+const GIF_TRAILER = 0x3b;
+
+/**
+ * Whether an image's last bytes carry its format's end marker. A cut-off upload still decodes, as a
+ * partial picture, so nothing rejects it before the provider fails the whole turn over it.
+ * Formats without a required end marker pass: only a definite truncation is reported.
+ */
+export function imageTailIsComplete(mimeType: string, tail: Uint8Array): boolean {
+  switch (mimeType.split(";", 1)[0]?.trim().toLowerCase()) {
+    case "image/png": {
+      // Every PNG ends with the IEND chunk and its fixed 4-byte CRC.
+      const chunkType = tail.length - 8;
+      return (
+        chunkType >= 0 && PNG_IEND_CHUNK.every((byte, index) => tail[chunkType + index] === byte)
+      );
+    }
+    case "image/jpeg":
+      // JPEG scan data never carries an unstuffed 0xFF, so EOI is only a real marker.
+      for (let index = tail.length - 2; index >= 0; index -= 1) {
+        if (tail[index] === JPEG_END[0] && tail[index + 1] === JPEG_END[1]) return true;
+      }
+      return false;
+    case "image/gif":
+      return tail[tail.length - 1] === GIF_TRAILER;
+    default:
+      return true;
+  }
+}
+
 export function imageMimeType(attachment: {
   readonly name: string;
   readonly mimeType: string;
