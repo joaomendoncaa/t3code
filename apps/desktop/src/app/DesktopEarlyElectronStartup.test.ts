@@ -3,6 +3,7 @@ import * as NodePath from "node:path";
 import { assert, describe, it } from "@effect/vitest";
 
 import {
+  disableLinuxGpuMemoryBufferVideoFrames,
   restoreEarlyLinuxDeviceScaleFactor,
   resolveEarlyLinuxPasswordStorePreference,
   resolveDisableFeaturesSwitch,
@@ -93,6 +94,22 @@ describe("DesktopEarlyElectronStartup", () => {
         "WebRtcAllowInputVolumeAdjustment",
       );
     });
+  });
+
+  it("disables GPU memory buffer video frames unless the user chose a value", () => {
+    const switchesFor = (initial: ReadonlyArray<string>) => {
+      const appended: Array<string> = [];
+      const known = new Set(initial);
+      disableLinuxGpuMemoryBufferVideoFrames({
+        hasSwitch: (name) => known.has(name),
+        appendSwitch: (name) => appended.push(name),
+      });
+      return appended;
+    };
+
+    assert.deepEqual(switchesFor([]), ["disable-gpu-memory-buffer-video-frames"]);
+    assert.deepEqual(switchesFor(["disable-gpu-memory-buffer-video-frames"]), []);
+    assert.deepEqual(switchesFor(["enable-gpu-memory-buffer-video-frames"]), []);
   });
 });
 

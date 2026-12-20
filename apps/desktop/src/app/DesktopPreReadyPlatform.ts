@@ -237,6 +237,7 @@ export const make = Effect.gen(function* () {
       if (linux.passwordStore !== null && linuxPasswordStoreCommandLine === null) {
         Electron.app.commandLine.appendSwitch("password-store", linux.passwordStore);
       }
+      DesktopEarlyElectronStartup.disableLinuxGpuMemoryBufferVideoFrames(Electron.app.commandLine);
     }
 
     // Chromium keeps only the last --disable-features value, so pass the merged list.

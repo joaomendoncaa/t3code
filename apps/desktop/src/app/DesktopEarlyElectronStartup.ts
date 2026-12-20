@@ -92,6 +92,23 @@ const WASM_TRAP_HANDLER_FEATURE = "WebAssemblyTrapHandler";
 // Voice input would otherwise lower the system microphone volume and leave it lowered.
 const INPUT_VOLUME_FEATURE = "WebRtcAllowInputVolumeAdjustment";
 
+const GPU_MEMORY_BUFFER_VIDEO_FRAMES_SWITCH = "disable-gpu-memory-buffer-video-frames";
+const ENABLE_GPU_MEMORY_BUFFER_VIDEO_FRAMES_SWITCH = "enable-gpu-memory-buffer-video-frames";
+
+/** NVIDIA's DRM driver can fail to map a DMA-BUF frame, and Chromium terminates the renderer as OOM. */
+export function disableLinuxGpuMemoryBufferVideoFrames(commandLine: {
+  readonly hasSwitch: (name: string) => boolean;
+  readonly appendSwitch: (name: string) => void;
+}): void {
+  if (
+    commandLine.hasSwitch(GPU_MEMORY_BUFFER_VIDEO_FRAMES_SWITCH) ||
+    commandLine.hasSwitch(ENABLE_GPU_MEMORY_BUFFER_VIDEO_FRAMES_SWITCH)
+  ) {
+    return;
+  }
+  commandLine.appendSwitch(GPU_MEMORY_BUFFER_VIDEO_FRAMES_SWITCH);
+}
+
 const featureListNames = (value: string | null): ReadonlyArray<string> =>
   (value ?? "").split(",").flatMap((entry) => entry.trim().match(/^\*?([^<:]+)/)?.[1] ?? []);
 
