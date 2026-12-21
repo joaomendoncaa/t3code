@@ -1661,6 +1661,29 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       }),
   );
 
+  it.effect("settles a background subagent from its child's final answer without a report", () =>
+    Effect.gen(function* () {
+      const { harness, thread, session } = yield* openResumed([
+        ...launchedAndRunning,
+        execOk(),
+        textEnded("msg_child_final", "CHILD_DONE", CHILD),
+        execOk(CHILD),
+      ]);
+      yield* thread.startTurn("hi");
+      yield* harness.awaitEventOf(
+        "subagent.updated",
+        (e) => e.subagent.title === "Sleep" && e.subagent.status === "completed",
+      );
+      assert.deepInclude(
+        harness.subagents().find((s) => s.title === "Sleep"),
+        { status: "completed", result: "CHILD_DONE" },
+      );
+      assert.isFalse(
+        yield* session.hasPendingBackgroundWorkForThread!(thread.currentProviderThread()),
+      );
+    }),
+  );
+
   it.effect.each(["running", "finished"] as const)(
     "settles a second subagent call to a %s child with the right report",
     (state) =>

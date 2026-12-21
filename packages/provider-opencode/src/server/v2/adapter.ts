@@ -3052,7 +3052,13 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       if (state.subagent !== undefined) {
         const call = state.subagent.call;
         for (const attached of callsAttachedTo(state)) {
-          if (attached.run === state.subagent.turns) attached.answer = turn.answer;
+          if (attached.run === state.subagent.turns) {
+            attached.answer = turn.answer;
+            // A completed answer is the same text its background report carries. Settle now so a
+            // report lost around a wake or interrupt cannot leave the parent listing the task.
+            if (attached.background && terminal.status === "completed" && turn.answer !== undefined)
+              yield* settleCall(attached, "completed", turn.answer);
+          }
         }
         if (!call.background && terminal.status !== "completed") {
           yield* settleCall(call, terminal.status);
