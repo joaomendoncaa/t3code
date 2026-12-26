@@ -51,9 +51,10 @@ function topLine(viewer: Viewer): TopLine | null {
         ?.closest("[data-line]");
       if (row) break;
     }
-    // A row cut by the header is not the first one the user could read.
+    // A row cut by the header is not the first one the user could read. Fractional line heights
+    // can leave it up to a pixel under the header, so only rows cut by more than a pixel advance.
     const next = row?.nextElementSibling;
-    if (row && row.getBoundingClientRect().top < y - 1 && next?.hasAttribute("data-line")) {
+    if (row && row.getBoundingClientRect().top < y - 2 && next?.hasAttribute("data-line")) {
       row = next;
     }
     const lineNumber = Number(row?.getAttribute("data-line"));

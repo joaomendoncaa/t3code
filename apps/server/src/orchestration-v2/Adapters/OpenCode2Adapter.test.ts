@@ -4845,7 +4845,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         execOk(),
         subagentReport("msg_report_2", "\n\n"),
       ]);
-      yield* thread.startTurn("hi");
+      const turn = yield* thread.startTurn("hi");
       const first = yield* harness.awaitEventOf(
         "subagent.updated",
         (e) => e.subagent.title === "Sleep" && e.subagent.status === "completed",
@@ -4856,6 +4856,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         (e) => e.subagent.title === "Again" && e.subagent.status === "completed",
       );
       assert.equal(second.subagent.result, "\n\n");
+      yield* turn.awaitTerminal();
     }),
   );
 

@@ -284,8 +284,8 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       const path = yield* Path.Path;
       const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
       const baseDir = path.join(root, ".t3");
-      const executable = path.join(root, "data/t3/runtime/versions/1.0.0/t3");
-      const launcher = path.join(root, "real/bin/t3");
+      const executable = path.join(root, "data/t3/runtime/versions/1.0.0/clankers");
+      const launcher = path.join(root, "real/bin/clankers");
       yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.makeDirectory(path.join(root, "alias"));
@@ -293,9 +293,9 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
       yield* fs.writeFileString(executable, "", { mode: 0o755 });
       yield* fs.symlink(path.join(root, "data/t3"), baseDir);
       // `..` in a relative target counts from the link's real directory, not the one PATH named.
-      yield* fs.symlink("../../.t3/runtime/versions/1.0.0/t3", launcher);
+      yield* fs.symlink("../../.t3/runtime/versions/1.0.0/clankers", launcher);
       yield* fs.symlink(path.dirname(launcher), path.join(root, "bin"));
-      yield* fs.symlink("../bin/t3", path.join(root, "alias/t3"));
+      yield* fs.symlink("../bin/clankers", path.join(root, "alias/clankers"));
       yield* fs.symlink("b", path.join(root, "loop/a"));
       yield* fs.symlink("a", path.join(root, "loop/b"));
       const resolve = (invokedAs: string) =>
@@ -309,7 +309,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
           Effect.provideService(HostProcess.Platform, "linux"),
         );
 
-      expect(yield* resolve("t3")).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve("clankers")).toEqual({ kind: "t3-launcher", launcher, baseDir });
       expect(yield* resolve(path.join(root, "loop/a"))).toBeNull();
     }),
   );

@@ -1088,8 +1088,9 @@ it("reopens at the line it was left on in a file past the first batch", async ()
     await vi.waitFor(() => {
       const offset = lineOffset();
       if (offset === null) scroller().scrollTop = scroller().scrollHeight;
-      else if (offset !== 0) scroller().scrollTop += offset;
-      expect(offset).toBe(0);
+      else if (Math.abs(offset) > 1) scroller().scrollTop += offset;
+      expect(offset).not.toBeNull();
+      expect(Math.abs(offset ?? Infinity)).toBeLessThanOrEqual(1);
     });
     // The viewer ignores the pointer while it scrolls, and the panel finds its top line by hit test.
     await vi.waitFor(() => {

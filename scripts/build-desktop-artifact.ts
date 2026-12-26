@@ -3243,7 +3243,8 @@ export const stageWslRuntimeArchive = Effect.fn("stageWslRuntimeArchive")(functi
 
 // A version here would change every tar header, so each Windows update would download the whole
 // archive again. Installers strip this directory. WSL uses the Windows host's architecture.
-export const wslRuntimeArchiveStem = (arch: typeof BuildArch.Type): string => `clankers-linux-${arch}`;
+export const wslRuntimeArchiveStem = (arch: typeof BuildArch.Type): string =>
+  `clankers-linux-${arch}`;
 
 export const parseWslRuntimeArchiveMembers = (listing: string): ReadonlyArray<string> =>
   listing

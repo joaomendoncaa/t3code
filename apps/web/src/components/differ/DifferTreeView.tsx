@@ -11,7 +11,7 @@ import {
   clampCodeFontSize,
   DEFAULT_CODE_FONT_STACK,
 } from "../../appearanceFonts";
-import { DEFAULT_CODE_FONT_SIZE } from "@t3tools/contracts";
+import { DEFAULT_CODE_FONT_SIZE } from "@t3tools/contracts/settings";
 import { observeResize } from "../../lib/observeResize";
 import DiffCanvas, { hitRow } from "./DiffCanvas";
 import { differRowsForEntries } from "./differRows";
